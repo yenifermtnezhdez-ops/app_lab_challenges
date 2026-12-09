@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'cart_quantity_control.dart';
 
+/// Displays a shopping cart item with its price and quantity controls.
 class CartItemCard extends StatelessWidget {
+  /// Creates a cart item card with product information and action callbacks.
   const CartItemCard({
     super.key,
     required this.title,
@@ -14,12 +16,25 @@ class CartItemCard extends StatelessWidget {
     required this.onRemove,
   });
 
+  /// Name of the product displayed in the card.
   final String title;
+
+  /// URL of the product thumbnail image.
   final String thumbnail;
+
+  /// Unit price of the product.
   final double price;
+
+  /// Current quantity of the product in the cart.
   final int quantity;
+
+  /// Callback invoked when the product quantity is decreased.
   final VoidCallback onDecrease;
+
+  /// Callback invoked when the product quantity is increased.
   final VoidCallback onIncrease;
+
+  /// Callback invoked when the product is removed from the cart.
   final VoidCallback onRemove;
 
   @override

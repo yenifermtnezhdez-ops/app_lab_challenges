@@ -6,13 +6,18 @@ import '../models/product_model.dart';
 import '../services/cache_service.dart';
 import '../services/catalog_service.dart';
 
+/// Defines the possible states of the product catalog.
 enum CatalogStatus { loading, success, empty, error }
 
+/// Manages catalog data, filters, pagination, and offline caching.
 class CatalogProvider extends ChangeNotifier {
   final CatalogService _catalogService;
   final CacheService _cacheService;
   final bool _ownsCatalogService;
 
+  /// Creates a catalog provider with optional service dependencies.
+  ///
+  /// Default service instances are created when dependencies are not provided.
   CatalogProvider({CatalogService? catalogService, CacheService? cacheService})
     : _catalogService = catalogService ?? CatalogService(),
       _cacheService = cacheService ?? CacheService(),
@@ -48,26 +53,37 @@ class CatalogProvider extends ChangeNotifier {
 
   String? _activeCacheKey;
 
+  /// Returns the current catalog state.
   CatalogStatus get status => _status;
 
+  /// Returns an unmodifiable list of the currently loaded products.
   List<ProductModel> get products => List.unmodifiable(_products);
 
+  /// Returns an unmodifiable list of available product categories.
   List<String> get categories => List.unmodifiable(_categories);
 
+  /// Returns the current catalog error message, if any.
   String? get errorMessage => _errorMessage;
 
+  /// Returns the current search query.
   String get searchQuery => _searchQuery;
 
+  /// Returns the selected category, or null when no category is selected.
   String? get selectedCategory => _selectedCategory;
 
+  /// Returns the total number of products available for the current filter.
   int get total => _total;
 
+  /// Indicates whether additional products are currently being loaded.
   bool get isLoadingMore => _isLoadingMore;
 
+  /// Indicates whether the catalog is currently using offline data.
   bool get isOffline => _isOffline;
 
+  /// Returns the date and time when the catalog was last updated.
   DateTime? get lastUpdated => _lastUpdated;
 
+  /// Indicates whether more products can be loaded.
   bool get hasMore =>
       _status == CatalogStatus.success && !_isLoadingMore && _skip < _total;
 
@@ -190,7 +206,7 @@ class CatalogProvider extends ChangeNotifier {
         try {
           await _cacheService.removeCache(key);
         } catch (_) {
-          // La caché dañada no debe detener la aplicación.
+          // A corrupted cache entry must not prevent the app from running.
         }
       }
 
@@ -198,12 +214,14 @@ class CatalogProvider extends ChangeNotifier {
     }
   }
 
+  /// Loads products using the currently selected search or category filters.
   Future<void> loadProducts({bool refresh = false}) async {
     if (_disposed) return;
 
     await _applyFilters();
   }
 
+  /// Loads product categories from the cache and refreshes them from the API.
   Future<void> loadCategories() async {
     if (_disposed) return;
 
@@ -250,6 +268,7 @@ class CatalogProvider extends ChangeNotifier {
     }
   }
 
+  /// Updates the search query and schedules a debounced catalog request.
   void searchProducts(String query) {
     if (_disposed) return;
 
@@ -277,6 +296,7 @@ class CatalogProvider extends ChangeNotifier {
     });
   }
 
+  /// Selects a category and reloads the catalog without a search query.
   Future<void> selectCategory(String? category) async {
     if (_disposed) return;
 
@@ -401,6 +421,7 @@ class CatalogProvider extends ChangeNotifier {
     }
   }
 
+  /// Loads the next page of products when more results are available.
   Future<void> loadMoreProducts() async {
     if (_disposed || !hasMore || _isLoadingMore) return;
 
@@ -445,12 +466,14 @@ class CatalogProvider extends ChangeNotifier {
     }
   }
 
+  /// Retries loading the catalog with the current filters.
   Future<void> retry() async {
     if (_disposed) return;
 
     await _applyFilters();
   }
 
+  /// Refreshes the catalog using the current filters.
   Future<void> refresh() async {
     if (_disposed) return;
 

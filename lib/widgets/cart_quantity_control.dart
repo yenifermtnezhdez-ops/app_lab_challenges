@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+/// Displays the current cart quantity with increase and decrease controls.
 class CartQuantityControl extends StatelessWidget {
+  /// Creates quantity controls with the current value and action callbacks.
   const CartQuantityControl({
     super.key,
     required this.quantity,
@@ -8,8 +10,13 @@ class CartQuantityControl extends StatelessWidget {
     required this.onIncrease,
   });
 
+  /// Current quantity of the product.
   final int quantity;
+
+  /// Callback invoked when the quantity is decreased.
   final VoidCallback onDecrease;
+
+  /// Callback invoked when the quantity is increased.
   final VoidCallback onIncrease;
 
   @override
@@ -39,7 +46,9 @@ class CartQuantityControl extends StatelessWidget {
   }
 }
 
+/// Builds a reusable icon button for changing product quantities.
 class _QuantityButton extends StatelessWidget {
+  /// Creates a quantity button with an icon, tooltip, and callback.
   const _QuantityButton({
     required this.icon,
     required this.tooltip,

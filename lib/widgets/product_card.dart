@@ -1,17 +1,17 @@
-
 import 'package:flutter/material.dart';
 
 import '../models/product_model.dart';
 
+/// Displays a product card with its image, category, rating, and price.
 class ProductCard extends StatelessWidget {
+  /// Product information displayed in the card.
   final ProductModel product;
+
+  /// Callback invoked when the user taps the card.
   final VoidCallback onTap;
 
-  const ProductCard({
-    super.key,
-    required this.product,
-    required this.onTap,
-  });
+  /// Creates a product card with its information and tap callback.
+  const ProductCard({super.key, required this.product, required this.onTap});
 
   @override
   Widget build(BuildContext context) {
@@ -20,9 +20,7 @@ class ProductCard extends StatelessWidget {
     return Card(
       clipBehavior: Clip.antiAlias,
       elevation: 2,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: onTap,
         child: Column(
@@ -36,11 +34,7 @@ class ProductCard extends StatelessWidget {
                         ? Image.network(
                             product.thumbnail,
                             fit: BoxFit.cover,
-                            loadingBuilder: (
-                              context,
-                              child,
-                              loadingProgress,
-                            ) {
+                            loadingBuilder: (context, child, loadingProgress) {
                               if (loadingProgress == null) {
                                 return child;
                               }
@@ -108,11 +102,7 @@ class ProductCard extends StatelessWidget {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const Icon(
-                        Icons.star,
-                        color: Colors.amber,
-                        size: 17,
-                      ),
+                      const Icon(Icons.star, color: Colors.amber, size: 17),
                       const SizedBox(width: 4),
                       Text(
                         product.rating.toStringAsFixed(1),

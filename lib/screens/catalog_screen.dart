@@ -11,7 +11,9 @@ import '../widgets/offline_banner.dart';
 import 'cart_screen.dart';
 import 'product_detail_screen.dart';
 
+/// Displays the product catalog and provides access to its main features.
 class CatalogScreen extends StatefulWidget {
+  /// Creates the catalog screen.
   const CatalogScreen({super.key});
 
   @override

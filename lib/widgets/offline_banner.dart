@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+/// Displays an offline message and provides an option to retry loading data.
 class OfflineBanner extends StatelessWidget {
+  /// Callback invoked when the user taps the retry button.
   final VoidCallback onRetry;
 
+  /// Creates an offline banner with a retry callback.
   const OfflineBanner({super.key, required this.onRetry});
 
   @override

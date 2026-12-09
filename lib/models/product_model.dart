@@ -1,4 +1,4 @@
-
+/// Represents a product retrieved from the DummyJSON API.
 class ProductModel {
   final int id;
   final String title;
@@ -8,6 +8,7 @@ class ProductModel {
   final double rating;
   final String thumbnail;
 
+  /// Creates a product with the provided information.
   const ProductModel({
     required this.id,
     required this.title,
@@ -18,6 +19,9 @@ class ProductModel {
     required this.thumbnail,
   });
 
+  /// Creates a product from a JSON map.
+  ///
+  /// Default values are used when optional fields are missing or null.
   factory ProductModel.fromJson(Map<String, dynamic> json) {
     return ProductModel(
       id: (json['id'] as num?)?.toInt() ?? 0,

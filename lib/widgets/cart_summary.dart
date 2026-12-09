@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
 
+/// Displays the cart subtotal, total, and purchase continuation button.
 class CartSummary extends StatelessWidget {
+  /// Creates a cart summary with its total and purchase callback.
   const CartSummary({
     super.key,
     required this.total,
     required this.onContinuePurchase,
   });
 
+  /// Current total price of the shopping cart.
   final double total;
+
+  /// Callback invoked when the user continues the purchase process.
   final VoidCallback onContinuePurchase;
 
   @override

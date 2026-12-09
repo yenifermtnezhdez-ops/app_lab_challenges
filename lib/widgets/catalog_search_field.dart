@@ -1,9 +1,14 @@
 import 'package:flutter/material.dart';
 
+/// Displays a search field for filtering catalog products.
 class CatalogSearchField extends StatelessWidget {
+  /// Controls the search field text and its current value.
   final TextEditingController controller;
+
+  /// Callback invoked whenever the search text changes.
   final ValueChanged<String> onChanged;
 
+  /// Creates a catalog search field with a controller and change callback.
   const CatalogSearchField({
     super.key,
     required this.controller,

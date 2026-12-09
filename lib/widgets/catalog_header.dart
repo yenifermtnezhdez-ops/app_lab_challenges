@@ -1,10 +1,17 @@
 import 'package:flutter/material.dart';
 
+/// Displays the catalog title, product count, and last update timestamp.
 class CatalogHeader extends StatelessWidget {
+  /// Number of products currently displayed.
   final int productCount;
+
+  /// Total number of products available in the catalog.
   final int total;
+
+  /// Date and time when the catalog was last updated.
   final DateTime? lastUpdated;
 
+  /// Creates a catalog header with product count and update information.
   const CatalogHeader({
     super.key,
     required this.productCount,
@@ -12,6 +19,7 @@ class CatalogHeader extends StatelessWidget {
     this.lastUpdated,
   });
 
+  // Converts the timestamp to local time and formats it for display.
   String _formatDate(DateTime date) {
     final localDate = date.toLocal();
 

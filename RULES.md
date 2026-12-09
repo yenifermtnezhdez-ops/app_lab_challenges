@@ -1,65 +1,32 @@
 
-# Reglas de Arquitectura — App Lab Módulo 5
+# Architecture Rules — App Lab Module 5
 
+## Folder Structure
 
+- Separate responsibilities into `models/`, `services/`, `providers/`, `widgets/`, and `screens/`.
+- Do not perform HTTP requests or filtering logic inside widgets.
+- Models must accurately represent the JSON structures returned by APIs.
+- Services are responsible for HTTP requests and response handling.
 
-# Estructura de Carpetas
+## API and State Management
 
+- Always validate `response.statusCode`.
+- Handle network errors using `try-catch`.
+- Every screen that displays remote data must handle four states: loading, success, empty, and error.
+- Do not invent API fields or data structures.
+- Inspect actual JSON responses before creating models.
 
+## Code Quality
 
-- Separar cada funcionalidad en: models/, services/, providers/, widgets/ y screens/.
+- Prefer `const` constructors whenever possible.
+- Keep code organized and reusable.
+- Avoid code duplication.
+- Run `flutter analyze` after every change.
+- Fix errors before moving on to another task.
 
-- Prohibido ejecutar peticiones HTTP o lógica de filtrado dentro de los widgets.
+## AI Agent Workflow
 
-- Los modelos deben representar fielmente la estructura JSON de las APIs.
-
-- Los servicios serán responsables de las peticiones HTTP y del manejo de respuestas.
-
-
-
-# Manejo de APIs y Estados
-
-
-
-- Validar siempre response.statusCode.
-
-- Capturar errores de red con try-catch.
-
-- Toda pantalla con datos remotos debe cubrir cuatro estados: loading, success, empty y error.
-
-- No inventar campos ni estructuras de las APIs.
-
-- Consultar respuestas JSON reales antes de generar modelos.
-
-
-
-# Calidad
-
-
-
-- Priorizar constructores const cuando sea posible.
-
-- Mantener el código organizado y reutilizable.
-
-- Evitar duplicación de código.
-
-- Ejecutar flutter analyze tras cada cambio.
-
-- Corregir los errores antes de continuar con otra tarea.
-
-
-
-# Flujo de trabajo con Agentes de IA
-
-
-
-- Leer estas reglas antes de modificar el proyecto.
-
-- Proponer primero la arquitectura antes de generar pantallas.
-
-- Trabajar con tareas pequeñas y específicas.
-
-- No modificar archivos ajenos a la tarea solicitada sin autorización.
-
-
-
+- Read these rules before modifying the project.
+- Propose the architecture before generating screens.
+- Work in small, specific tasks.
+- Do not modify files outside the requested task without authorization.

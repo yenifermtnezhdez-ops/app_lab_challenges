@@ -6,7 +6,9 @@ import '../widgets/cart_item_card.dart';
 import '../widgets/cart_summary.dart';
 import '../widgets/empty_cart_view.dart';
 
+/// Displays the shopping cart and allows users to manage its products.
 class CartScreen extends StatelessWidget {
+  /// Creates the shopping cart screen.
   const CartScreen({super.key});
 
   @override

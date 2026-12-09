@@ -4,19 +4,36 @@ import '../models/product_model.dart';
 import '../providers/catalog_provider.dart';
 import 'product_grid.dart';
 
+/// Displays the appropriate catalog content based on its current state.
 class CatalogContent extends StatelessWidget {
+  /// The current loading, success, empty, or error state.
   final CatalogStatus status;
+
+  /// The products currently available for display.
   final List<ProductModel> products;
+
+  /// An optional message describing a catalog loading error.
   final String? errorMessage;
 
+  /// Indicates whether another page of products is being loaded.
   final bool isLoadingMore;
+
+  /// Indicates whether additional products are available.
   final bool hasMore;
 
+  /// Callback used to refresh the catalog.
   final Future<void> Function() onRefresh;
+
+  /// Callback used to load the next page of products.
   final Future<void> Function() onLoadMore;
+
+  /// Callback invoked when a product is selected.
   final ValueChanged<ProductModel> onProductTap;
+
+  /// Callback used to retry a failed catalog request.
   final VoidCallback onRetry;
 
+  /// Creates catalog content with its state and interaction callbacks.
   const CatalogContent({
     super.key,
     required this.status,

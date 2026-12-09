@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+/// Displays an empty cart message and a button to continue shopping.
 class EmptyCartView extends StatelessWidget {
+  /// Creates an empty cart view with a shopping callback.
   const EmptyCartView({super.key, required this.onContinueShopping});
 
+  /// Callback invoked when the user chooses to continue shopping.
   final VoidCallback onContinueShopping;
 
   @override

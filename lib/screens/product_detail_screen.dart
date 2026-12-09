@@ -4,9 +4,12 @@ import 'package:provider/provider.dart';
 import '../models/product_model.dart';
 import '../providers/cart_provider.dart';
 
+/// Displays detailed information about a selected product.
 class ProductDetailScreen extends StatelessWidget {
+  /// The product displayed on this screen.
   final ProductModel product;
 
+  /// Creates a product detail screen for the provided product.
   const ProductDetailScreen({super.key, required this.product});
 
   @override

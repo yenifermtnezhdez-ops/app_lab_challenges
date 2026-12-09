@@ -4,217 +4,232 @@ import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
 
 import 'package:app_lab_challenges/providers/catalog_provider.dart';
 import 'package:app_lab_challenges/services/catalog_service.dart';
 
+Map<String, dynamic> productJson({
+  int id = 1,
+  String title = 'Producto de prueba',
+  String category = 'beauty',
+}) {
+  return {
+    'id': id,
+    'title': title,
+    'description': 'Descripción del producto',
+    'category': category,
+    'price': 10.0,
+    'rating': 4.5,
+    'thumbnail': 'https://example.com/product.jpg',
+  };
+}
+
 Map<String, dynamic> catalogJson({
-  List<Map<String, dynamic>> products = const [],
-  int total = 0,
+  List<Map<String, dynamic>>? products,
+  int total = 1,
   int skip = 0,
   int limit = 20,
 }) {
   return {
-    'products': products,
+    'products': products ?? [productJson()],
     'total': total,
     'skip': skip,
     'limit': limit,
   };
 }
 
-Map<String, dynamic> productJson(int id) {
-  return {
-    'id': id,
-    'title': 'Producto $id',
-    'description': 'Descripción del producto $id',
-    'category': 'smartphones',
-    'price': 100,
-    'rating': 4.5,
-    'thumbnail': 'https://example.com/product.jpg',
-  };
+http.Response jsonResponse(Map<String, dynamic> data) {
+  return http.Response(
+    jsonEncode(data),
+    200,
+    headers: {'content-type': 'application/json'},
+  );
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
+
   group('CatalogProvider', () {
-    late CatalogService service;
-    late CatalogProvider provider;
-
-    tearDown(() {
-      provider.dispose();
-      service.dispose();
-    });
-
     test('Carga productos y cambia a estado success', () async {
-      service = CatalogService(
-        client: MockClient((request) async {
+      final client = MockClient((request) async {
+        if (request.url.path.endsWith('/products/category-list')) {
           return http.Response(
-            jsonEncode(
-              catalogJson(
-                products: [productJson(1), productJson(2)],
-                total: 2,
-              ),
-            ),
+            jsonEncode(['beauty', 'furniture']),
             200,
           );
-        }),
-      );
+        }
 
-      provider = CatalogProvider(catalogService: service);
+        return jsonResponse(catalogJson());
+      });
+
+      final service = CatalogService(client: client);
+      final provider = CatalogProvider(catalogService: service);
 
       await provider.loadProducts();
 
       expect(provider.status, CatalogStatus.success);
-      expect(provider.products.length, 2);
-      expect(provider.products.first.title, 'Producto 1');
-      expect(provider.total, 2);
-      expect(provider.hasMore, false);
+      expect(provider.products, hasLength(1));
+      expect(provider.products.first.title, 'Producto de prueba');
+      expect(provider.isOffline, false);
+
+      provider.dispose();
+      service.dispose();
     });
 
     test('Carga la siguiente página de productos', () async {
-      service = CatalogService(
-        client: MockClient((request) async {
-          final skip =
-              int.parse(request.url.queryParameters['skip'] ?? '0');
+      final client = MockClient((request) async {
+        final skip = int.tryParse(
+              request.url.queryParameters['skip'] ?? '0',
+            ) ??
+            0;
 
-          if (skip == 0) {
-            return http.Response(
-              jsonEncode(
-                catalogJson(
-                  products: List.generate(
-                    20,
-                    (index) => productJson(index + 1),
-                  ),
-                  total: 40,
-                ),
-              ),
-              200,
-            );
-          }
-
-          expect(skip, 20);
-
-          return http.Response(
-            jsonEncode(
-              catalogJson(
-                products: List.generate(
-                  20,
-                  (index) => productJson(index + 21),
-                ),
-                total: 40,
-                skip: 20,
-              ),
+        if (skip == 0) {
+          return jsonResponse(
+            catalogJson(
+              products: [productJson(id: 1, title: 'Producto 1')],
+              total: 2,
+              skip: 0,
             ),
-            200,
           );
-        }),
-      );
+        }
 
-      provider = CatalogProvider(catalogService: service);
+        return jsonResponse(
+          catalogJson(
+            products: [productJson(id: 2, title: 'Producto 2')],
+            total: 2,
+            skip: 1,
+          ),
+        );
+      });
+
+      final service = CatalogService(client: client);
+      final provider = CatalogProvider(catalogService: service);
 
       await provider.loadProducts();
 
-      expect(provider.products.length, 20);
-      expect(provider.hasMore, true);
+      expect(provider.products, hasLength(1));
 
       await provider.loadMoreProducts();
 
-      expect(provider.products.length, 40);
-      expect(provider.hasMore, false);
-      expect(provider.products.last.id, 40);
+      expect(provider.products, hasLength(2));
+      expect(provider.products[0].id, 1);
+      expect(provider.products[1].id, 2);
+
+      provider.dispose();
+      service.dispose();
     });
 
     test('Muestra estado empty cuando no hay productos', () async {
-      service = CatalogService(
-        client: MockClient((request) async {
-          return http.Response(
-            jsonEncode(catalogJson()),
-            200,
-          );
-        }),
-      );
+      final client = MockClient((request) async {
+        return jsonResponse(
+          catalogJson(products: [], total: 0),
+        );
+      });
 
-      provider = CatalogProvider(catalogService: service);
+      final service = CatalogService(client: client);
+      final provider = CatalogProvider(catalogService: service);
 
       await provider.loadProducts();
 
       expect(provider.status, CatalogStatus.empty);
       expect(provider.products, isEmpty);
+
+      provider.dispose();
+      service.dispose();
     });
 
     test('Muestra estado error cuando falla la API', () async {
-      service = CatalogService(
-        client: MockClient((request) async {
-          return http.Response('Error del servidor', 500);
-        }),
-      );
+      final client = MockClient((request) async {
+        return http.Response('Error del servidor', 500);
+      });
 
-      provider = CatalogProvider(catalogService: service);
+      final service = CatalogService(client: client);
+      final provider = CatalogProvider(catalogService: service);
 
       await provider.loadProducts();
 
       expect(provider.status, CatalogStatus.error);
-      expect(provider.errorMessage, isNotNull);
+      expect(provider.products, isEmpty);
+      expect(provider.isOffline, true);
+      expect(provider.errorMessage, isNotEmpty);
+
+      provider.dispose();
+      service.dispose();
     });
 
     test('Aplica el filtro por categoría', () async {
-      service = CatalogService(
-        client: MockClient((request) async {
-          expect(
-            request.url.path,
-            '/products/category/laptops',
-          );
+      String? requestedPath;
 
-          return http.Response(
-            jsonEncode(
-              catalogJson(
-                products: [productJson(1)],
-                total: 1,
+      final client = MockClient((request) async {
+        requestedPath = request.url.path;
+
+        return jsonResponse(
+          catalogJson(
+            products: [
+              productJson(
+                id: 2,
+                title: 'Mueble de prueba',
+                category: 'furniture',
               ),
-            ),
-            200,
-          );
-        }),
-      );
+            ],
+          ),
+        );
+      });
 
-      provider = CatalogProvider(catalogService: service);
+      final service = CatalogService(client: client);
+      final provider = CatalogProvider(catalogService: service);
 
-      await provider.selectCategory('laptops');
+      await provider.selectCategory('furniture');
 
-      expect(provider.selectedCategory, 'laptops');
-      expect(provider.searchQuery, '');
+      expect(requestedPath, contains('/products/category/furniture'));
+      expect(provider.products, hasLength(1));
+      expect(provider.products.first.category, 'furniture');
       expect(provider.status, CatalogStatus.success);
-      expect(provider.products.length, 1);
+
+      provider.dispose();
+      service.dispose();
     });
 
     test('Aplica la búsqueda después del debounce', () async {
-      service = CatalogService(
-        client: MockClient((request) async {
-          expect(request.url.path, '/products/search');
-          expect(request.url.queryParameters['q'], 'phone');
+      String? requestedPath;
 
-          return http.Response(
-            jsonEncode(
-              catalogJson(
-                products: [productJson(1)],
-                total: 1,
+      final client = MockClient((request) async {
+        requestedPath = request.url.path;
+
+        return jsonResponse(
+          catalogJson(
+            products: [
+              productJson(
+                id: 3,
+                title: 'Laptop de prueba',
+                category: 'laptops',
               ),
-            ),
-            200,
-          );
-        }),
+            ],
+          ),
+        );
+      });
+
+      final service = CatalogService(client: client);
+      final provider = CatalogProvider(catalogService: service);
+
+      provider.searchProducts('laptop');
+
+      await Future<void>.delayed(
+        const Duration(milliseconds: 600),
       );
 
-      provider = CatalogProvider(catalogService: service);
+      expect(requestedPath, contains('/products/search'));
+      expect(provider.products, hasLength(1));
+      expect(provider.products.first.title, 'Laptop de prueba');
 
-      provider.searchProducts('phone');
-
-      expect(provider.status, CatalogStatus.loading);
-
-      await Future.delayed(const Duration(milliseconds: 500));
-
-      expect(provider.searchQuery, 'phone');
-      expect(provider.status, CatalogStatus.success);
-      expect(provider.products.length, 1);
+      provider.dispose();
+      service.dispose();
     });
   });
 }

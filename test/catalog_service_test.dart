@@ -7,6 +7,7 @@ import 'package:http/testing.dart';
 
 import 'package:app_lab_challenges/providers/catalog_provider.dart';
 import 'package:app_lab_challenges/services/catalog_service.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 Map<String, dynamic> catalogJson({
   List<Map<String, dynamic>> products = const [],
@@ -35,6 +36,11 @@ Map<String, dynamic> productJson(int id) {
 }
 
 void main() {
+    TestWidgetsFlutterBinding.ensureInitialized();
+
+setUp(() {
+  SharedPreferences.setMockInitialValues({});
+});
   group('CatalogProvider', () {
     late CatalogService service;
     late CatalogProvider provider;

@@ -28,6 +28,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
       if (!mounted) return;
 
       final provider = context.read<CatalogProvider>();
+
       provider.loadProducts();
       provider.loadCategories();
     });
@@ -37,6 +38,19 @@ class _CatalogScreenState extends State<CatalogScreen> {
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  String _formatDate(DateTime date) {
+    final localDate = date.toLocal();
+
+    final day = localDate.day.toString().padLeft(2, '0');
+    final month = localDate.month.toString().padLeft(2, '0');
+    final year = localDate.year;
+
+    final hour = localDate.hour.toString().padLeft(2, '0');
+    final minute = localDate.minute.toString().padLeft(2, '0');
+
+    return '$day/$month/$year a las $hour:$minute';
   }
 
   @override
@@ -66,9 +80,7 @@ class _CatalogScreenState extends State<CatalogScreen> {
                 icon: Badge(
                   label: Text('${cart.itemCount}'),
                   isLabelVisible: cart.itemCount > 0,
-                  child: const Icon(
-                    Icons.shopping_cart_outlined,
-                  ),
+                  child: const Icon(Icons.shopping_cart_outlined),
                 ),
                 tooltip: 'Mi carrito',
               );
@@ -82,8 +94,11 @@ class _CatalogScreenState extends State<CatalogScreen> {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              if (provider.isOffline)
+                _buildOfflineBanner(context, provider),
+
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
                 child: TextField(
                   controller: _searchController,
                   onChanged: (value) {
@@ -115,14 +130,38 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   ),
                 ),
               ),
+
+              if (provider.lastUpdated != null)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 4, 16, 8),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.update_rounded,
+                        size: 15,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Última actualización: '
+                        '${_formatDate(provider.lastUpdated!)}',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
               CategoryChipBar(
                 categories: provider.categories,
                 selectedCategory: provider.selectedCategory,
-             onCategorySelected: (category) {
-              _searchController.clear();
-                provider.selectCategory(category);
-              },
+                onCategorySelected: (category) {
+                  _searchController.clear();
+                  provider.selectCategory(category);
+                },
               ),
+
               Padding(
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
                 child: Row(
@@ -143,12 +182,56 @@ class _CatalogScreenState extends State<CatalogScreen> {
                   ],
                 ),
               ),
+
               Expanded(
                 child: _buildCatalogContent(context, provider),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  Widget _buildOfflineBanner(
+    BuildContext context,
+    CatalogProvider provider,
+  ) {
+    final theme = Theme.of(context);
+
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+      padding: const EdgeInsets.symmetric(
+        horizontal: 12,
+        vertical: 8,
+      ),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.errorContainer.withValues(alpha: 0.65),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.wifi_off_rounded,
+            color: theme.colorScheme.onErrorContainer,
+            size: 20,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Sin conexión · Mostrando catálogo guardado',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onErrorContainer,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+          TextButton(
+            onPressed: provider.retry,
+            child: const Text('Reintentar'),
+          ),
+        ],
       ),
     );
   }

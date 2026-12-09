@@ -15,9 +15,11 @@ enum CatalogStatus {
 
 class CatalogProvider extends ChangeNotifier {
   final CatalogService _catalogService;
+  final bool _ownsCatalogService;
 
   CatalogProvider({CatalogService? catalogService})
-      : _catalogService = catalogService ?? CatalogService();
+      : _catalogService = catalogService ?? CatalogService(),
+        _ownsCatalogService = catalogService == null;
 
   CatalogStatus _status = CatalogStatus.loading;
   List<ProductModel> _products = [];
@@ -27,14 +29,12 @@ class CatalogProvider extends ChangeNotifier {
   String _searchQuery = '';
   String? _selectedCategory;
 
-  final int _limit = 20;
+  static const int _limit = 20;
   int _skip = 0;
   int _total = 0;
 
   bool _isLoadingMore = false;
   Timer? _debounce;
-
-  // Identifica la solicitud más reciente para ignorar respuestas antiguas.
   int _requestId = 0;
 
   CatalogStatus get status => _status;
@@ -46,7 +46,10 @@ class CatalogProvider extends ChangeNotifier {
   int get total => _total;
   bool get isLoadingMore => _isLoadingMore;
 
-  bool get hasMore => _products.length < _total;
+  bool get hasMore =>
+      _status == CatalogStatus.success &&
+      !_isLoadingMore &&
+      _skip < _total;
 
   Future<void> loadProducts({bool refresh = false}) async {
     if (refresh) {
@@ -54,11 +57,13 @@ class CatalogProvider extends ChangeNotifier {
       return;
     }
 
+    _debounce?.cancel();
     final requestId = ++_requestId;
 
     _status = CatalogStatus.loading;
     _errorMessage = null;
     _isLoadingMore = false;
+    _skip = 0;
     notifyListeners();
 
     try {
@@ -93,61 +98,20 @@ class CatalogProvider extends ChangeNotifier {
     }
   }
 
-  Future<void> loadMoreProducts() async {
-    if (!hasMore ||
-        _isLoadingMore ||
-        _status != CatalogStatus.success) {
-      return;
-    }
-
-    final requestId = _requestId;
-
-    _isLoadingMore = true;
-    _errorMessage = null;
-    notifyListeners();
-
-    try {
-      final CatalogResult result;
-
-      if (_searchQuery.trim().isNotEmpty) {
-        result = await _catalogService.searchProducts(
-          _searchQuery.trim(),
-          limit: _limit,
-          skip: _skip,
-        );
-      } else if (_selectedCategory != null) {
-        result = await _catalogService.getProductsByCategory(
-          _selectedCategory!,
-          limit: _limit,
-          skip: _skip,
-        );
-      } else {
-        result = await _catalogService.getProducts(
-          limit: _limit,
-          skip: _skip,
-        );
-      }
-
-      if (requestId != _requestId) return;
-
-      _products = [..._products, ...result.products];
-      _total = result.total;
-      _skip = result.skip + result.products.length;
-    } catch (e) {
-      if (requestId == _requestId) {
-        _errorMessage = 'No se pudieron cargar más productos.';
-      }
-    } finally {
-      if (requestId == _requestId) {
-        _isLoadingMore = false;
-        notifyListeners();
-      }
-    }
-  }
-
   void searchProducts(String query) {
     _searchQuery = query;
+    if (query.trim().isNotEmpty) {
+      _selectedCategory = null;
+    }
+
     _debounce?.cancel();
+    ++_requestId;
+
+    _status = CatalogStatus.loading;
+    _errorMessage = null;
+    _isLoadingMore = false;
+
+    notifyListeners();
 
     _debounce = Timer(
       const Duration(milliseconds: 450),
@@ -156,17 +120,24 @@ class CatalogProvider extends ChangeNotifier {
   }
 
   Future<void> selectCategory(String? category) async {
+    _debounce?.cancel();
+
     _selectedCategory = category;
+    _searchQuery = '';
+
     await _applyFilters();
   }
 
   Future<void> _applyFilters() async {
+    _debounce?.cancel();
+
     final requestId = ++_requestId;
 
     _status = CatalogStatus.loading;
     _errorMessage = null;
     _isLoadingMore = false;
     _skip = 0;
+
     notifyListeners();
 
     try {
@@ -198,11 +169,63 @@ class CatalogProvider extends ChangeNotifier {
       if (requestId != _requestId) return;
 
       _status = CatalogStatus.error;
-      _errorMessage = 'No se pudieron filtrar los productos.';
+      _errorMessage = 'No se pudieron cargar los productos.';
     }
 
     if (requestId == _requestId) {
       notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreProducts() async {
+    if (!hasMore || _isLoadingMore) return;
+
+    final requestId = _requestId;
+
+    _isLoadingMore = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      final CatalogResult result;
+
+      if (_searchQuery.trim().isNotEmpty) {
+        result = await _catalogService.searchProducts(
+          _searchQuery.trim(),
+          limit: _limit,
+          skip: _skip,
+        );
+      } else if (_selectedCategory != null) {
+        result = await _catalogService.getProductsByCategory(
+          _selectedCategory!,
+          limit: _limit,
+          skip: _skip,
+        );
+      } else {
+        result = await _catalogService.getProducts(
+          limit: _limit,
+          skip: _skip,
+        );
+      }
+
+      if (requestId != _requestId) return;
+
+      if (result.products.isEmpty) {
+        _total = _products.length;
+      } else {
+        _products = [..._products, ...result.products];
+        _total = result.total;
+        _skip = result.skip + result.products.length;
+      }
+    } catch (e) {
+      if (requestId == _requestId) {
+        _errorMessage = 'No se pudieron cargar más productos.';
+      }
+    } finally {
+      if (requestId == _requestId) {
+        _isLoadingMore = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -226,8 +249,13 @@ class CatalogProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    ++_requestId;
     _debounce?.cancel();
-    _catalogService.dispose();
+
+    if (_ownsCatalogService) {
+      _catalogService.dispose();
+    }
+
     super.dispose();
   }
 }

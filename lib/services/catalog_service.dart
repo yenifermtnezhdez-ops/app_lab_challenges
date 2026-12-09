@@ -40,19 +40,35 @@ class CatalogService {
   static const String _baseUrl = 'https://dummyjson.com';
 
   final http.Client _client;
+  final int _delay;
 
-  CatalogService({http.Client? client})
-      : _client = client ?? http.Client();
+  CatalogService({
+    http.Client? client,
+    this._delay = 1500,
+  }) : _client = client ?? http.Client();
+
+  Map<String, String> _queryParameters({
+    int? limit,
+    int? skip,
+    String? query,
+  }) {
+    return {
+      if (limit != null) 'limit': limit.toString(),
+      if (skip != null) 'skip': skip.toString(),
+      'q': ?query,
+      if (_delay > 0) 'delay': _delay.toString(),
+    };
+  }
 
   Future<CatalogResult> getProducts({
     int limit = 20,
     int skip = 0,
   }) async {
     final uri = Uri.parse('$_baseUrl/products').replace(
-      queryParameters: {
-        'limit': limit.toString(),
-        'skip': skip.toString(),
-      },
+      queryParameters: _queryParameters(
+        limit: limit,
+        skip: skip,
+      ),
     );
 
     return _getCatalogResult(uri);
@@ -64,11 +80,11 @@ class CatalogService {
     int skip = 0,
   }) async {
     final uri = Uri.parse('$_baseUrl/products/search').replace(
-      queryParameters: {
-        'q': query,
-        'limit': limit.toString(),
-        'skip': skip.toString(),
-      },
+      queryParameters: _queryParameters(
+        query: query,
+        limit: limit,
+        skip: skip,
+      ),
     );
 
     return _getCatalogResult(uri);
@@ -82,10 +98,10 @@ class CatalogService {
     final uri = Uri.parse(
       '$_baseUrl/products/category/${Uri.encodeComponent(category)}',
     ).replace(
-      queryParameters: {
-        'limit': limit.toString(),
-        'skip': skip.toString(),
-      },
+      queryParameters: _queryParameters(
+        limit: limit,
+        skip: skip,
+      ),
     );
 
     return _getCatalogResult(uri);
@@ -105,7 +121,12 @@ class CatalogService {
   }
 
   Future<List<String>> getCategories() async {
-    final uri = Uri.parse('$_baseUrl/products/category-list');
+    final uri = Uri.parse('$_baseUrl/products/category-list').replace(
+      queryParameters: {
+        if (_delay > 0) 'delay': _delay.toString(),
+      },
+    );
+
     final response = await _client.get(uri);
 
     if (response.statusCode == 200) {

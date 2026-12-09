@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -8,10 +7,7 @@ import '../providers/cart_provider.dart';
 class ProductDetailScreen extends StatelessWidget {
   final ProductModel product;
 
-  const ProductDetailScreen({
-    super.key,
-    required this.product,
-  });
+  const ProductDetailScreen({super.key, required this.product});
 
   @override
   Widget build(BuildContext context) {
@@ -91,21 +87,18 @@ class ProductDetailScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 12),
-            Row(
+            Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
               children: [
-                const Icon(
-                  Icons.star_rounded,
-                  color: Colors.amber,
-                  size: 24,
-                ),
-                const SizedBox(width: 5),
+                const Icon(Icons.star_rounded, color: Colors.amber, size: 24),
                 Text(
                   product.rating.toStringAsFixed(1),
                   style: theme.textTheme.titleMedium?.copyWith(
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(width: 8),
                 Text(
                   'Valoración del producto',
                   style: theme.textTheme.bodyMedium?.copyWith(
@@ -155,13 +148,7 @@ class ProductDetailScreen extends StatelessWidget {
 
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text(
-                        '${product.title} se agregó al carrito.',
-                      ),
-                      action: SnackBarAction(
-                        label: 'Continuar',
-                        onPressed: () {},
-                      ),
+                      content: Text('${product.title} se agregó al carrito.'),
                     ),
                   );
                 },

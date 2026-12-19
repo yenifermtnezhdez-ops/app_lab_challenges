@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import 'providers/app_theme_provider.dart';
 import 'providers/catalog_provider.dart';
 import 'providers/cart_provider.dart';
 import 'screens/catalog_screen.dart';
+import 'theme/app_theme.dart';
 
 /// Initializes and launches the MarketLab application.
 void main() {
@@ -21,31 +23,19 @@ class MarketLabApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (_) => CatalogProvider()),
         ChangeNotifierProvider(create: (_) => CartProvider()),
+        ChangeNotifierProvider(create: (_) => AppThemeProvider()),
       ],
-      child: MaterialApp(
-        debugShowCheckedModeBanner: false,
-        title: 'MarketLab',
-        theme: ThemeData(
-          useMaterial3: true,
-          colorScheme: ColorScheme.fromSeed(
-            seedColor: const Color(0xFF6750A4),
-            brightness: Brightness.light,
-          ),
-          scaffoldBackgroundColor: const Color(0xFFF8F7FC),
-          appBarTheme: const AppBarTheme(
-            centerTitle: false,
-            elevation: 0,
-            backgroundColor: Color(0xFFF8F7FC),
-          ),
-          cardTheme: CardThemeData(
-            elevation: 2,
-            color: Colors.white,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
-            ),
-          ),
-        ),
-        home: const CatalogScreen(),
+      child: Consumer<AppThemeProvider>(
+        builder: (context, appThemeProvider, child) {
+          return MaterialApp(
+            debugShowCheckedModeBanner: false,
+            title: 'MarketLab',
+            theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: appThemeProvider.themeMode,
+            home: const CatalogScreen(),
+          );
+        },
       ),
     );
   }

@@ -14,6 +14,12 @@ void main() {
           'price': 999,
           'rating': 4.8,
           'thumbnail': 'https://example.com/img.png',
+          'images': [
+            'https://example.com/img-1.png',
+            'https://example.com/img-2.png',
+            '',
+            42,
+          ],
         };
 
         final product = ProductModel.fromJson(json);
@@ -24,6 +30,10 @@ void main() {
         expect(product.price, 999.0);
         expect(product.rating, 4.8);
         expect(product.thumbnail, 'https://example.com/img.png');
+        expect(product.images, [
+          'https://example.com/img-1.png',
+          'https://example.com/img-2.png',
+        ]);
       },
     );
 
@@ -46,6 +56,7 @@ void main() {
       expect(product.price, 0.0);
       expect(product.rating, 0.0);
       expect(product.thumbnail, '');
+      expect(product.images, isEmpty);
     });
   });
 }

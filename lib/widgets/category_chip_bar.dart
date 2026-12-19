@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../utils/category_labels.dart';
+
 /// Displays horizontally scrollable chips for filtering product categories.
 class CategoryChipBar extends StatelessWidget {
   /// Available product categories.
@@ -22,9 +24,12 @@ class CategoryChipBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final transitionDuration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 180);
 
     return SizedBox(
-      height: 44,
+      height: 48,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -36,29 +41,42 @@ class CategoryChipBar extends StatelessWidget {
 
           final bool isSelected = selectedCategory == category;
 
-          return ChoiceChip(
-            label: Text(isAll ? 'Todas' : category!),
+          return Semantics(
+            button: true,
             selected: isSelected,
-            onSelected: (_) {
-              onCategorySelected(category);
-            },
-            selectedColor: theme.colorScheme.primary,
-            backgroundColor: theme.colorScheme.surface,
-            labelStyle: TextStyle(
-              color: isSelected
-                  ? theme.colorScheme.onPrimary
-                  : theme.colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
+            child: AnimatedContainer(
+              duration: transitionDuration,
+              curve: Curves.easeOutCubic,
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(
+                  color: isSelected
+                      ? theme.colorScheme.primary
+                      : theme.colorScheme.outlineVariant,
+                ),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(22),
+                onTap: () => onCategorySelected(category),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 15),
+                  child: Center(
+                    child: Text(
+                      isAll ? 'Todas' : displayCategoryName(category!),
+                      style: TextStyle(
+                        color: isSelected
+                            ? theme.colorScheme.onPrimary
+                            : theme.colorScheme.onSurface,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             ),
-            side: BorderSide(
-              color: isSelected
-                  ? theme.colorScheme.primary
-                  : theme.colorScheme.outlineVariant,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-            ),
-            showCheckmark: false,
           );
         },
       ),

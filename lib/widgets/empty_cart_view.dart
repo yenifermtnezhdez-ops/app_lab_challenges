@@ -18,12 +18,20 @@ class EmptyCartView extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.shopping_cart_outlined,
-              size: 90,
-              color: theme.colorScheme.onSurfaceVariant,
+            Container(
+              width: 112,
+              height: 112,
+              decoration: BoxDecoration(
+                color: theme.colorScheme.secondary,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.shopping_bag_outlined,
+                size: 52,
+                color: theme.colorScheme.onSecondary,
+              ),
             ),
-            const SizedBox(height: 20),
+            const SizedBox(height: 24),
             Text(
               'Tu carrito está vacío',
               textAlign: TextAlign.center,
@@ -35,7 +43,9 @@ class EmptyCartView extends StatelessWidget {
             Text(
               'Agrega productos para verlos aquí.',
               textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 20),
             FilledButton(

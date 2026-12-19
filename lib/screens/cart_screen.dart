@@ -5,11 +5,16 @@ import '../providers/cart_provider.dart';
 import '../widgets/cart_item_card.dart';
 import '../widgets/cart_summary.dart';
 import '../widgets/empty_cart_view.dart';
+import '../widgets/theme_mode_button.dart';
+import 'order_confirmation_screen.dart';
 
 /// Displays the shopping cart and allows users to manage its products.
 class CartScreen extends StatelessWidget {
+  /// Callback used to return to the catalog when this screen is a tab.
+  final VoidCallback? onContinueShopping;
+
   /// Creates the shopping cart screen.
-  const CartScreen({super.key});
+  const CartScreen({super.key, this.onContinueShopping});
 
   @override
   Widget build(BuildContext context) {
@@ -22,6 +27,7 @@ class CartScreen extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold),
         ),
         actions: [
+          const ThemeModeButton(),
           Consumer<CartProvider>(
             builder: (context, cart, child) {
               if (cart.isEmpty) {
@@ -41,21 +47,41 @@ class CartScreen extends StatelessWidget {
         builder: (context, cart, child) {
           if (cart.isEmpty) {
             return EmptyCartView(
-              onContinueShopping: () => Navigator.pop(context),
+              onContinueShopping:
+                  onContinueShopping ?? () => Navigator.pop(context),
             );
           }
 
           return Column(
             children: [
               Padding(
-                padding: const EdgeInsets.all(16),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    '${cart.itemCount} productos en tu carrito',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 14),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.secondary,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(
+                        Icons.shopping_bag_outlined,
+                        color: theme.colorScheme.onSecondary,
+                        size: 20,
+                      ),
+                      const SizedBox(width: 10),
+                      Text(
+                        '${cart.itemCount} ${cart.itemCount == 1 ? 'producto' : 'productos'} en tu carrito',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: theme.colorScheme.onSecondary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -90,19 +116,32 @@ class CartScreen extends StatelessWidget {
               ),
               CartSummary(
                 total: cart.total,
-                onContinuePurchase: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'El proceso de compra estará disponible próximamente.',
-                      ),
-                    ),
-                  );
-                },
+                onContinuePurchase: () => _simulatePurchase(context, cart),
               ),
             ],
           );
         },
+      ),
+    );
+  }
+
+  void _simulatePurchase(BuildContext context, CartProvider cart) {
+    if (cart.isEmpty) return;
+
+    final itemCount = cart.itemCount;
+    final total = cart.total;
+    cart.clearCart();
+
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => OrderConfirmationScreen(
+          itemCount: itemCount,
+          total: total,
+          onContinueShopping: () {
+            Navigator.of(context).pop();
+            onContinueShopping?.call();
+          },
+        ),
       ),
     );
   }

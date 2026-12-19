@@ -2,11 +2,22 @@ import 'package:flutter/material.dart';
 
 /// Displays an offline message and provides an option to retry loading data.
 class OfflineBanner extends StatelessWidget {
+  /// Message explaining why the catalog may be stale.
+  final String message;
+
+  /// Indicates whether the notice is caused by a connection failure.
+  final bool isOffline;
+
   /// Callback invoked when the user taps the retry button.
   final VoidCallback onRetry;
 
   /// Creates an offline banner with a retry callback.
-  const OfflineBanner({super.key, required this.onRetry});
+  const OfflineBanner({
+    super.key,
+    required this.message,
+    required this.isOffline,
+    required this.onRetry,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -17,22 +28,23 @@ class OfflineBanner extends StatelessWidget {
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: theme.colorScheme.errorContainer.withValues(alpha: 0.65),
+        color: theme.colorScheme.secondaryContainer,
         borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
       ),
       child: Row(
         children: [
           Icon(
-            Icons.wifi_off_rounded,
-            color: theme.colorScheme.onErrorContainer,
+            isOffline ? Icons.wifi_off_rounded : Icons.info_outline_rounded,
+            color: theme.colorScheme.onSecondaryContainer,
             size: 20,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Sin conexión · Mostrando catálogo guardado',
+              message,
               style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onErrorContainer,
+                color: theme.colorScheme.onSecondaryContainer,
                 fontWeight: FontWeight.w600,
               ),
             ),

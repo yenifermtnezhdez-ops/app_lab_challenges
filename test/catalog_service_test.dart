@@ -1,4 +1,3 @@
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -15,12 +14,7 @@ Map<String, dynamic> catalogJson({
   int skip = 0,
   int limit = 20,
 }) {
-  return {
-    'products': products,
-    'total': total,
-    'skip': skip,
-    'limit': limit,
-  };
+  return {'products': products, 'total': total, 'skip': skip, 'limit': limit};
 }
 
 Map<String, dynamic> productJson(int id) {
@@ -36,11 +30,11 @@ Map<String, dynamic> productJson(int id) {
 }
 
 void main() {
-    TestWidgetsFlutterBinding.ensureInitialized();
+  TestWidgetsFlutterBinding.ensureInitialized();
 
-setUp(() {
-  SharedPreferences.setMockInitialValues({});
-});
+  setUp(() {
+    SharedPreferences.setMockInitialValues({});
+  });
   group('CatalogProvider', () {
     late CatalogService service;
     late CatalogProvider provider;
@@ -55,10 +49,7 @@ setUp(() {
         client: MockClient((request) async {
           return http.Response(
             jsonEncode(
-              catalogJson(
-                products: [productJson(1), productJson(2)],
-                total: 2,
-              ),
+              catalogJson(products: [productJson(1), productJson(2)], total: 2),
             ),
             200,
           );
@@ -79,8 +70,7 @@ setUp(() {
     test('Carga la siguiente página de productos', () async {
       service = CatalogService(
         client: MockClient((request) async {
-          final skip =
-              int.parse(request.url.queryParameters['skip'] ?? '0');
+          final skip = int.parse(request.url.queryParameters['skip'] ?? '0');
 
           if (skip == 0) {
             return http.Response(
@@ -102,10 +92,7 @@ setUp(() {
           return http.Response(
             jsonEncode(
               catalogJson(
-                products: List.generate(
-                  20,
-                  (index) => productJson(index + 21),
-                ),
+                products: List.generate(20, (index) => productJson(index + 21)),
                 total: 40,
                 skip: 20,
               ),
@@ -132,10 +119,7 @@ setUp(() {
     test('Muestra estado empty cuando no hay productos', () async {
       service = CatalogService(
         client: MockClient((request) async {
-          return http.Response(
-            jsonEncode(catalogJson()),
-            200,
-          );
+          return http.Response(jsonEncode(catalogJson()), 200);
         }),
       );
 
@@ -165,18 +149,10 @@ setUp(() {
     test('Aplica el filtro por categoría', () async {
       service = CatalogService(
         client: MockClient((request) async {
-          expect(
-            request.url.path,
-            '/products/category/laptops',
-          );
+          expect(request.url.path, '/products/category/laptops');
 
           return http.Response(
-            jsonEncode(
-              catalogJson(
-                products: [productJson(1)],
-                total: 1,
-              ),
-            ),
+            jsonEncode(catalogJson(products: [productJson(1)], total: 1)),
             200,
           );
         }),
@@ -199,12 +175,7 @@ setUp(() {
           expect(request.url.queryParameters['q'], 'phone');
 
           return http.Response(
-            jsonEncode(
-              catalogJson(
-                products: [productJson(1)],
-                total: 1,
-              ),
-            ),
+            jsonEncode(catalogJson(products: [productJson(1)], total: 1)),
             200,
           );
         }),

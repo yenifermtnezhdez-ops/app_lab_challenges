@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
@@ -36,23 +37,39 @@ class CatalogResult {
   }
 }
 
+/// Describes a failure while requesting or parsing catalog data.
+class CatalogServiceException implements Exception {
+  /// Human-readable explanation suitable for the application UI.
+  final String message;
+
+  /// Whether the request failed because the service could not be reached.
+  final bool isConnectionError;
+
+  /// Creates a catalog service exception.
+  const CatalogServiceException(this.message, {this.isConnectionError = false});
+
+  @override
+  String toString() => message;
+}
+
 /// Handles HTTP requests to the DummyJSON product API.
 class CatalogService {
   static const String _baseUrl = 'https://dummyjson.com';
 
   final http.Client _client;
-  final int _delay;
+  final Duration requestTimeout;
 
-  /// Creates a catalog service with an optional HTTP client and delay.
-  CatalogService({http.Client? client, this._delay = 1500})
-    : _client = client ?? http.Client();
+  /// Creates a catalog service with an optional client and request timeout.
+  CatalogService({
+    http.Client? client,
+    this.requestTimeout = const Duration(seconds: 15),
+  }) : _client = client ?? http.Client();
 
   Map<String, String> _queryParameters({int? limit, int? skip, String? query}) {
     return {
       if (limit != null) 'limit': limit.toString(),
       if (skip != null) 'skip': skip.toString(),
       'q': ?query,
-      if (_delay > 0) 'delay': _delay.toString(),
     };
   }
 
@@ -95,29 +112,64 @@ class CatalogService {
   }
 
   Future<CatalogResult> _getCatalogResult(Uri uri) async {
-    final response = await _client.get(uri);
+    final response = await _get(uri);
+    final data = _decodeJson(response);
 
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body) as Map<String, dynamic>;
-      return CatalogResult.fromJson(data);
+    if (data is! Map<String, dynamic>) {
+      throw const CatalogServiceException(
+        'El servicio devolvió datos de productos con un formato no válido.',
+      );
     }
 
-    throw Exception('Error en la solicitud: ${response.statusCode}');
+    return CatalogResult.fromJson(data);
   }
 
   /// Retrieves the available product categories.
   Future<List<String>> getCategories() async {
-    final uri = Uri.parse('$_baseUrl/products/category-list')
-        .replace(queryParameters: {if (_delay > 0) 'delay': _delay.toString()});
+    final uri = Uri.parse('$_baseUrl/products/category-list');
+    final response = await _get(uri);
+    final categoriesJson = _decodeJson(response);
 
-    final response = await _client.get(uri);
-
-    if (response.statusCode == 200) {
-      final categoriesJson = jsonDecode(response.body) as List<dynamic>;
-      return categoriesJson.cast<String>();
+    if (categoriesJson is! List ||
+        categoriesJson.any((category) => category is! String)) {
+      throw const CatalogServiceException(
+        'El servicio devolvió las categorías con un formato no válido.',
+      );
     }
 
-    throw Exception('Error al cargar categorías: ${response.statusCode}');
+    return categoriesJson.cast<String>();
+  }
+
+  Future<http.Response> _get(Uri uri) async {
+    try {
+      return await _client.get(uri).timeout(requestTimeout);
+    } on TimeoutException {
+      throw const CatalogServiceException(
+        'La solicitud tardó demasiado. Comprueba tu conexión e inténtalo de nuevo.',
+        isConnectionError: true,
+      );
+    } on http.ClientException {
+      throw const CatalogServiceException(
+        'No se pudo conectar con el servicio. Comprueba tu conexión e inténtalo de nuevo.',
+        isConnectionError: true,
+      );
+    }
+  }
+
+  dynamic _decodeJson(http.Response response) {
+    if (response.statusCode != 200) {
+      throw CatalogServiceException(
+        'El servicio no pudo completar la solicitud (código ${response.statusCode}).',
+      );
+    }
+
+    try {
+      return jsonDecode(response.body);
+    } on FormatException {
+      throw const CatalogServiceException(
+        'El servicio devolvió una respuesta que no se pudo leer.',
+      );
+    }
   }
 
   /// Releases the resources used by the HTTP client.

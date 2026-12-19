@@ -4,7 +4,7 @@ import '../models/product_model.dart';
 import '../providers/catalog_provider.dart';
 import 'product_grid.dart';
 
-/// Displays the appropriate catalog content based on its current state.
+/// Displays the catalog header and the content for each loading state.
 class CatalogContent extends StatelessWidget {
   /// The current loading, success, empty, or error state.
   final CatalogStatus status;
@@ -15,11 +15,17 @@ class CatalogContent extends StatelessWidget {
   /// An optional message describing a catalog loading error.
   final String? errorMessage;
 
+  /// An optional message describing a pagination error.
+  final String? paginationErrorMessage;
+
   /// Indicates whether another page of products is being loaded.
   final bool isLoadingMore;
 
   /// Indicates whether additional products are available.
   final bool hasMore;
+
+  /// Header content displayed above catalog results.
+  final Widget header;
 
   /// Callback used to refresh the catalog.
   final Future<void> Function() onRefresh;
@@ -30,6 +36,9 @@ class CatalogContent extends StatelessWidget {
   /// Callback invoked when a product is selected.
   final ValueChanged<ProductModel> onProductTap;
 
+  /// Callback used to add a product directly to the cart.
+  final ValueChanged<ProductModel> onAddToCart;
+
   /// Callback used to retry a failed catalog request.
   final VoidCallback onRetry;
 
@@ -39,78 +48,166 @@ class CatalogContent extends StatelessWidget {
     required this.status,
     required this.products,
     required this.errorMessage,
+    required this.paginationErrorMessage,
     required this.isLoadingMore,
     required this.hasMore,
+    required this.header,
     required this.onRefresh,
     required this.onLoadMore,
     required this.onProductTap,
+    required this.onAddToCart,
     required this.onRetry,
   });
 
   @override
   Widget build(BuildContext context) {
-    switch (status) {
-      case CatalogStatus.loading:
-        return const Center(child: CircularProgressIndicator());
+    final theme = Theme.of(context);
 
-      case CatalogStatus.success:
-        return RefreshIndicator(
-          onRefresh: onRefresh,
-          child: ProductGrid(
-            products: products,
-            onProductTap: onProductTap,
-            onLoadMore: onLoadMore,
-            isLoadingMore: isLoadingMore,
-            hasMore: hasMore,
-          ),
-        );
-
-      case CatalogStatus.empty:
-        return RefreshIndicator(
-          onRefresh: onRefresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            children: const [
-              SizedBox(height: 100),
-              Icon(Icons.inventory_2_outlined, size: 64, color: Colors.grey),
-              SizedBox(height: 16),
-              Center(
-                child: Text(
-                  'No se encontraron productos.',
-                  style: TextStyle(fontSize: 16),
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (notification) {
+          if (notification.metrics.axis == Axis.vertical &&
+              notification.metrics.extentAfter < 360 &&
+              hasMore &&
+              !isLoadingMore &&
+              paginationErrorMessage == null) {
+            onLoadMore();
+          }
+          return false;
+        },
+        child: CustomScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(child: header),
+            switch (status) {
+              CatalogStatus.loading => const ProductGridSkeleton(),
+              CatalogStatus.success => ProductGrid(
+                products: products,
+                onProductTap: onProductTap,
+                onAddToCart: onAddToCart,
+              ),
+              CatalogStatus.empty => SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 88,
+                          height: 88,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.secondary,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.search_off_rounded,
+                            size: 42,
+                            color: theme.colorScheme.onSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'No encontramos productos',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Prueba otro término o explora una categoría diferente.',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-            ],
-          ),
-        );
-
-      case CatalogStatus.error:
-        return Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Icon(
-                  Icons.wifi_off_rounded,
-                  size: 64,
-                  color: Colors.grey,
+              CatalogStatus.error => SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 88,
+                          height: 88,
+                          decoration: BoxDecoration(
+                            color: theme.colorScheme.errorContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            Icons.wifi_off_rounded,
+                            size: 40,
+                            color: theme.colorScheme.onErrorContainer,
+                          ),
+                        ),
+                        const SizedBox(height: 20),
+                        Text(
+                          'No se pudo cargar el catálogo',
+                          textAlign: TextAlign.center,
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          errorMessage ??
+                              'Ocurrió un error al cargar el catálogo.',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton.icon(
+                          onPressed: onRetry,
+                          icon: const Icon(Icons.refresh),
+                          label: const Text('Reintentar'),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 16),
-                Text(
-                  errorMessage ?? 'Ocurrió un error al cargar el catálogo.',
-                  textAlign: TextAlign.center,
+              ),
+            },
+            if (status == CatalogStatus.success && isLoadingMore)
+              const SliverToBoxAdapter(
+                child: Padding(
+                  padding: EdgeInsets.all(20),
+                  child: Center(child: CircularProgressIndicator()),
                 ),
-                const SizedBox(height: 16),
-                FilledButton.icon(
-                  onPressed: onRetry,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Reintentar'),
+              ),
+            if (status == CatalogStatus.success &&
+                paginationErrorMessage != null)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                  child: Column(
+                    children: [
+                      Text(
+                        paginationErrorMessage!,
+                        textAlign: TextAlign.center,
+                      ),
+                      TextButton(
+                        onPressed: onLoadMore,
+                        child: const Text('Reintentar'),
+                      ),
+                    ],
+                  ),
                 ),
-              ],
-            ),
-          ),
-        );
-    }
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }

@@ -42,9 +42,6 @@ class CartItemCard extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Card(
-      elevation: 1,
-      color: theme.colorScheme.surface,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: Column(
@@ -55,21 +52,29 @@ class CartItemCard extends StatelessWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: SizedBox(
-                    width: 85,
-                    height: 85,
-                    child: thumbnail.isNotEmpty
-                        ? Image.network(
-                            thumbnail,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) {
-                              return const Icon(
-                                Icons.image_not_supported,
-                                size: 35,
-                              );
-                            },
-                          )
-                        : const Icon(Icons.image_outlined, size: 35),
+                  child: ColoredBox(
+                    color: theme.colorScheme.surfaceContainerHighest,
+                    child: SizedBox(
+                      width: 80,
+                      height: 80,
+                      child: thumbnail.isNotEmpty
+                          ? Image.network(
+                              thumbnail,
+                              fit: BoxFit.contain,
+                              errorBuilder: (context, error, stackTrace) {
+                                return Icon(
+                                  Icons.image_not_supported_outlined,
+                                  size: 35,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                );
+                              },
+                            )
+                          : Icon(
+                              Icons.image_outlined,
+                              size: 35,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -79,10 +84,10 @@ class CartItemCard extends StatelessWidget {
                     children: [
                       Text(
                         title,
-                        maxLines: 3,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -90,7 +95,7 @@ class CartItemCard extends StatelessWidget {
                         '\$${price.toStringAsFixed(2)}',
                         style: theme.textTheme.titleMedium?.copyWith(
                           color: theme.colorScheme.primary,
-                          fontWeight: FontWeight.bold,
+                          fontWeight: FontWeight.w800,
                         ),
                       ),
                     ],
@@ -110,7 +115,10 @@ class CartItemCard extends StatelessWidget {
                 IconButton(
                   onPressed: onRemove,
                   tooltip: 'Eliminar producto',
-                  icon: const Icon(Icons.delete_outline, color: Colors.red),
+                  style: IconButton.styleFrom(
+                    foregroundColor: theme.colorScheme.error,
+                  ),
+                  icon: const Icon(Icons.delete_outline_rounded),
                 ),
               ],
             ),

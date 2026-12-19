@@ -1,11 +1,9 @@
-
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
 
 import 'package:app_lab_challenges/providers/catalog_provider.dart';
 import 'package:app_lab_challenges/services/catalog_service.dart';
@@ -14,6 +12,7 @@ Map<String, dynamic> productJson({
   int id = 1,
   String title = 'Producto de prueba',
   String category = 'beauty',
+  List<String> images = const [],
 }) {
   return {
     'id': id,
@@ -23,6 +22,7 @@ Map<String, dynamic> productJson({
     'price': 10.0,
     'rating': 4.5,
     'thumbnail': 'https://example.com/product.jpg',
+    'images': images,
   };
 }
 
@@ -59,10 +59,7 @@ void main() {
     test('Carga productos y cambia a estado success', () async {
       final client = MockClient((request) async {
         if (request.url.path.endsWith('/products/category-list')) {
-          return http.Response(
-            jsonEncode(['beauty', 'furniture']),
-            200,
-          );
+          return http.Response(jsonEncode(['beauty', 'furniture']), 200);
         }
 
         return jsonResponse(catalogJson());
@@ -82,12 +79,42 @@ void main() {
       service.dispose();
     });
 
+    test('conserva las imágenes de producto en la caché local', () async {
+      final images = [
+        'https://example.com/product-1.jpg',
+        'https://example.com/product-2.jpg',
+      ];
+      final initialService = CatalogService(
+        client: MockClient(
+          (request) async => jsonResponse(
+            catalogJson(products: [productJson(images: images)]),
+          ),
+        ),
+      );
+      final initialProvider = CatalogProvider(catalogService: initialService);
+
+      await initialProvider.loadProducts();
+      initialProvider.dispose();
+      initialService.dispose();
+
+      final offlineService = CatalogService(
+        client: MockClient((request) async => http.Response('Error', 500)),
+      );
+      final offlineProvider = CatalogProvider(catalogService: offlineService);
+
+      await offlineProvider.loadProducts();
+
+      expect(offlineProvider.status, CatalogStatus.success);
+      expect(offlineProvider.products.single.images, images);
+
+      offlineProvider.dispose();
+      offlineService.dispose();
+    });
+
     test('Carga la siguiente página de productos', () async {
       final client = MockClient((request) async {
-        final skip = int.tryParse(
-              request.url.queryParameters['skip'] ?? '0',
-            ) ??
-            0;
+        final skip =
+            int.tryParse(request.url.queryParameters['skip'] ?? '0') ?? 0;
 
         if (skip == 0) {
           return jsonResponse(
@@ -127,9 +154,7 @@ void main() {
 
     test('Muestra estado empty cuando no hay productos', () async {
       final client = MockClient((request) async {
-        return jsonResponse(
-          catalogJson(products: [], total: 0),
-        );
+        return jsonResponse(catalogJson(products: [], total: 0));
       });
 
       final service = CatalogService(client: client);
@@ -156,8 +181,39 @@ void main() {
 
       expect(provider.status, CatalogStatus.error);
       expect(provider.products, isEmpty);
-      expect(provider.isOffline, true);
+      expect(provider.isOffline, false);
       expect(provider.errorMessage, isNotEmpty);
+
+      provider.dispose();
+      service.dispose();
+    });
+
+    test('conserva los datos y avisa si falla su actualización', () async {
+      var requestCount = 0;
+      final client = MockClient((request) async {
+        requestCount++;
+
+        if (requestCount == 1) {
+          return http.Response(
+            jsonEncode(catalogJson(products: [productJson(id: 1)], total: 1)),
+            200,
+          );
+        }
+
+        return http.Response('Error del servidor', 500);
+      });
+
+      final service = CatalogService(client: client);
+      final provider = CatalogProvider(catalogService: service);
+
+      await provider.loadProducts();
+      await provider.refresh();
+
+      expect(provider.status, CatalogStatus.success);
+      expect(provider.products, hasLength(1));
+      expect(provider.isOffline, false);
+      expect(provider.errorMessage, contains('datos disponibles'));
+      expect(provider.errorMessage, contains('500'));
 
       provider.dispose();
       service.dispose();
@@ -220,9 +276,7 @@ void main() {
 
       provider.searchProducts('laptop');
 
-      await Future<void>.delayed(
-        const Duration(milliseconds: 600),
-      );
+      await Future<void>.delayed(const Duration(milliseconds: 600));
 
       expect(requestedPath, contains('/products/search'));
       expect(provider.products, hasLength(1));

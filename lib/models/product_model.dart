@@ -7,6 +7,7 @@ class ProductModel {
   final double price;
   final double rating;
   final String thumbnail;
+  final List<String> images;
 
   /// Creates a product with the provided information.
   const ProductModel({
@@ -17,6 +18,7 @@ class ProductModel {
     required this.price,
     required this.rating,
     required this.thumbnail,
+    this.images = const [],
   });
 
   /// Creates a product from a JSON map.
@@ -31,6 +33,12 @@ class ProductModel {
       price: (json['price'] as num?)?.toDouble() ?? 0.0,
       rating: (json['rating'] as num?)?.toDouble() ?? 0.0,
       thumbnail: json['thumbnail'] as String? ?? '',
+      images:
+          (json['images'] as List?)
+              ?.whereType<String>()
+              .where((image) => image.trim().isNotEmpty)
+              .toList(growable: false) ??
+          const [],
     );
   }
 }

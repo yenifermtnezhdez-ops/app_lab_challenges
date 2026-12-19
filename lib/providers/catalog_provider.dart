@@ -41,6 +41,7 @@ class CatalogProvider extends ChangeNotifier {
   bool _isLoadingMore = false;
   bool _isOffline = false;
   bool _hasCurrentData = false;
+  String? _loadMoreErrorMessage;
 
   DateTime? _lastUpdated;
 
@@ -76,6 +77,9 @@ class CatalogProvider extends ChangeNotifier {
 
   /// Indicates whether additional products are currently being loaded.
   bool get isLoadingMore => _isLoadingMore;
+
+  /// Returns an error shown with the next-page retry control, if any.
+  String? get loadMoreErrorMessage => _loadMoreErrorMessage;
 
   /// Indicates whether the catalog is currently using offline data.
   bool get isOffline => _isOffline;
@@ -120,6 +124,7 @@ class CatalogProvider extends ChangeNotifier {
       'price': product.price,
       'rating': product.rating,
       'thumbnail': product.thumbnail,
+      'images': product.images,
     };
   }
 
@@ -284,6 +289,7 @@ class CatalogProvider extends ChangeNotifier {
 
     _status = CatalogStatus.loading;
     _errorMessage = null;
+    _loadMoreErrorMessage = null;
     _isLoadingMore = false;
     _isOffline = false;
 
@@ -401,18 +407,21 @@ class CatalogProvider extends ChangeNotifier {
       debugPrint('Error cargando catálogo: $e');
 
       if (_hasCurrentData) {
-        _isOffline = true;
+        _isOffline = e is CatalogServiceException && e.isConnectionError;
 
         _status = _products.isEmpty
             ? CatalogStatus.empty
             : CatalogStatus.success;
 
-        _errorMessage = null;
+        _errorMessage = e is CatalogServiceException
+            ? 'No se pudo actualizar el catálogo. ${e.message} Se muestran los datos disponibles.'
+            : 'No se pudo actualizar el catálogo. Se muestran los datos disponibles.';
       } else {
         _status = CatalogStatus.error;
-        _isOffline = true;
-
-        _errorMessage = 'Sin conexión y sin datos guardados. Intenta de nuevo.';
+        _isOffline = e is CatalogServiceException && e.isConnectionError;
+        _errorMessage = e is CatalogServiceException
+            ? e.message
+            : 'No se pudo cargar el catálogo. Inténtalo de nuevo.';
       }
     }
 
@@ -449,13 +458,16 @@ class CatalogProvider extends ChangeNotifier {
       }
 
       _hasCurrentData = true;
+      _isOffline = false;
+      _loadMoreErrorMessage = null;
 
       await _saveCatalogCache(cacheKey);
     } catch (e) {
       if (_isCurrentRequest(requestId)) {
-        _isOffline = true;
-
-        _errorMessage = 'No se pudieron cargar más productos.';
+        _isOffline = e is CatalogServiceException && e.isConnectionError;
+        _loadMoreErrorMessage = e is CatalogServiceException
+            ? e.message
+            : 'No se pudieron cargar más productos. Inténtalo de nuevo.';
       }
     } finally {
       if (_isCurrentRequest(requestId)) {

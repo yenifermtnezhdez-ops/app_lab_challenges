@@ -11,12 +11,16 @@ class CatalogHeader extends StatelessWidget {
   /// Date and time when the catalog was last updated.
   final DateTime? lastUpdated;
 
+  /// Heading displayed above the product count.
+  final String title;
+
   /// Creates a catalog header with product count and update information.
   const CatalogHeader({
     super.key,
     required this.productCount,
     required this.total,
     this.lastUpdated,
+    this.title = 'Productos',
   });
 
   // Converts the timestamp to local time and formats it for display.
@@ -38,7 +42,7 @@ class CatalogHeader extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -46,45 +50,47 @@ class CatalogHeader extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  'Productos',
+                  title,
                   style: theme.textTheme.titleLarge?.copyWith(
                     fontWeight: FontWeight.bold,
+                    letterSpacing: -0.45,
                   ),
                 ),
               ),
               const SizedBox(width: 8),
-              Flexible(
-                child: Text(
-                  '$productCount de $total',
-                  textAlign: TextAlign.end,
-                  style: theme.textTheme.bodySmall?.copyWith(
+              if (lastUpdated != null) ...[
+                Tooltip(
+                  message: 'Última actualización: ${_formatDate(lastUpdated!)}',
+                  child: Icon(
+                    Icons.schedule_rounded,
+                    size: 16,
                     color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(width: 5),
+              ],
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.secondary,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 6,
+                  ),
+                  child: Text(
+                    '$productCount de $total',
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.labelMedium?.copyWith(
+                      color: theme.colorScheme.onSecondary,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
             ],
           ),
-          if (lastUpdated != null) ...[
-            const SizedBox(height: 6),
-            Row(
-              children: [
-                Icon(
-                  Icons.update_rounded,
-                  size: 15,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    'Última actualización: ${_formatDate(lastUpdated!)}',
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );

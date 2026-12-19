@@ -21,27 +21,38 @@ class CartQuantityControl extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        _QuantityButton(
-          icon: Icons.remove,
-          tooltip: 'Disminuir cantidad',
-          onPressed: onDecrease,
-        ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          child: Text(
-            '$quantity',
-            style: Theme.of(context).textTheme.titleMedium,
+    final theme = Theme.of(context);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _QuantityButton(
+            icon: Icons.remove_rounded,
+            tooltip: 'Disminuir cantidad',
+            onPressed: onDecrease,
           ),
-        ),
-        _QuantityButton(
-          icon: Icons.add,
-          tooltip: 'Aumentar cantidad',
-          onPressed: onIncrease,
-        ),
-      ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Text(
+              '$quantity',
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          _QuantityButton(
+            icon: Icons.add_rounded,
+            tooltip: 'Aumentar cantidad',
+            onPressed: onIncrease,
+          ),
+        ],
+      ),
     );
   }
 }
@@ -61,15 +72,16 @@ class _QuantityButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
     return IconButton(
       onPressed: onPressed,
       tooltip: tooltip,
-      visualDensity: VisualDensity.compact,
-      constraints: const BoxConstraints(minWidth: 36, minHeight: 36),
-      icon: Icon(icon, size: 18),
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: Icon(icon, size: 19),
       style: IconButton.styleFrom(
-        side: BorderSide(color: Colors.grey.shade300),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        foregroundColor: theme.colorScheme.primary,
+        shape: const CircleBorder(),
       ),
     );
   }
